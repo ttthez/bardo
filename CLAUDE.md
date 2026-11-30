@@ -155,6 +155,17 @@ Cada cambio de la app que se mergea a `main` suma una entrada **al principio** d
 sin tutear ni nombrar a nadie (qué cambió y dónde se ve). Al abrir la app, cada celular ve una vez las entradas nuevas; todas quedan en "Novedades",
 abajo de todo. Los cambios internos o solo de documentación no llevan entrada.
 
+## Presupuestos de catering
+
+- Autorización de Thiago: los presupuestos se arman, se guardan en Canva y se mueven a la carpeta sin preguntar.
+  Solo se consulta si falta un dato que cambia el precio (logística de una zona nueva, cantidad de personas) o si la fecha
+  choca con otro evento.
+- Se copia el último presupuesto de Canva y se cambia la página de presupuesto (nombre, fecha, horario, lugar, invitados,
+  logística y totales). Se guarda en la carpeta `FAHZH4oGQLw`.
+- A Thiago se le pasa el link `https://www.canva.com/design/<ID>/view`: él descarga el PDF desde Canva. Junto con el link va
+  el mensaje para el cliente, sin link, porque el presupuesto se manda como PDF adjunto.
+- Antes de armarlo, revisar en Bardo y en el calendario si esa fecha ya tiene eventos.
+
 ## Calendario de eventos
 
 Los eventos de catering también se anotan en Google Calendar ("La Sinergia | Eventos"), con cliente, PAX, menú,
