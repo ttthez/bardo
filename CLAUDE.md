@@ -165,6 +165,11 @@ abajo de todo. Los cambios internos o solo de documentación no llevan entrada.
 - A Thiago se le pasa el link `https://www.canva.com/design/<ID>/view`: él descarga el PDF desde Canva. Junto con el link va
   el mensaje para el cliente, sin link, porque el presupuesto se manda como PDF adjunto.
 - Antes de armarlo, revisar en Bardo y en el calendario si esa fecha ya tiene eventos.
+- El mensaje para el cliente lleva siempre, al final, un párrafo con la carta dulce (Canva `DAHcbSWdgsg`, "DULCES_LA_SINERGIA"):
+  shots y tartas vascas para sumar al evento, servidos por nuestro equipo y sumados al presupuesto. Junto con el link del
+  presupuesto se le pasa a Thiago el de la carta (`https://www.canva.com/design/DAHcbSWdgsg/view`) para que mande los dos PDF.
+- Logística por zona: CABA, Olivos, Vicente López, Martínez y San Isidro $60.000; Pilar, Tigre, Benavídez y Hurlingham
+  $80.000; Canning $100.000; Zárate $120.000. Una zona que no está en la lista se consulta.
 
 ## Calendario de eventos
 
