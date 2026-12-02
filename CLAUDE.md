@@ -168,7 +168,7 @@ abajo de todo. Los cambios internos o solo de documentación no llevan entrada.
 - El mensaje para el cliente lleva siempre, al final, un párrafo con la carta dulce (Canva `DAHcbSWdgsg`, "DULCES_LA_SINERGIA"):
   shots y tartas vascas para sumar al evento, servidos por nuestro equipo y sumados al presupuesto. Junto con el link del
   presupuesto se le pasa a Thiago el de la carta (`https://www.canva.com/design/DAHcbSWdgsg/view`) para que mande los dos PDF.
-- Logística por zona: CABA, Olivos, Vicente López, Martínez y San Isidro $60.000; Pilar, Tigre, Benavídez y Hurlingham
+- Logística por zona: CABA, Olivos, Vicente López, Martínez y San Isidro $60.000; Pilar, Tigre, Benavídez, Hurlingham e Ituzaingó
   $80.000; Canning $100.000; Zárate $120.000. Una zona que no está en la lista se consulta.
 
 ## Calendario de eventos
