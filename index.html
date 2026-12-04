@@ -761,6 +761,9 @@
     letter-spacing:.06em;color:var(--gris);padding:14px 0 4px}
   .gasto-dia:first-child{padding-top:0}
   .sin-detalle{background:none;border:0;padding:0;font:inherit;color:#f2b84b;cursor:pointer;text-decoration:underline dotted}
+  .medio-gasto{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline dotted}
+  .medio-gasto.sin-medio{color:#f2b84b}
+  .toggle.seg.medio-edit{margin:2px 0 12px;flex-wrap:wrap}
   .desc-edit{display:flex;gap:8px;margin:2px 0 12px}
   .desc-edit .btn{flex:none;width:auto;padding-inline:18px}
   .desc-edit input{flex:1;min-width:0}
@@ -3081,6 +3084,7 @@
 
   let filtroCatGasto = '';      // categoría elegida en la lista de variables ('' = todas)
   let editandoDescGasto = null; // id del gasto al que se le está escribiendo "qué fue"
+  let editandoMedioGasto = null; // id del gasto con los botones de medio abiertos
   function renderListaGastos(movs){
     const cont = document.getElementById('listaGastos');
     if(escribiendoEn(cont)) return;   // escribiendo "qué fue": la sincronización no lo pisa
@@ -3114,14 +3118,18 @@
           const editando = editandoDescGasto === g.id;
           const detalle = g.desc ? c.nombre
             : `<button type="button" class="sin-detalle" data-desc-gasto="${g.id}">¿Qué fue?</button>`;
+          // el medio se toca para cambiarlo (ej: se anotó sin medio y se pagó en efectivo)
+          const m = MEDIOS.find(x => x.id === g.medio);
+          const medio = ` · <button type="button" class="medio-gasto${m ? '' : ' sin-medio'}" data-medio-gasto="${g.id}" aria-expanded="${editandoMedioGasto === g.id}">${m ? `${m.emoji} ${m.nombre}` : '¿Cómo se pagó?'}</button>`;
           return `<div class="item">
             <div class="item-info">
               <div class="item-desc">${c.emoji} ${g.desc ? escapeHtml(g.desc) : c.nombre}</div>
-              <div class="item-fecha">${detalle}${medioTexto(g.medio)}${porTexto(g)}</div>
+              <div class="item-fecha">${detalle}${medio}${porTexto(g)}</div>
             </div>
             <div class="item-monto gasto">${montoTexto(g)}</div>
             <button class="item-del" data-borrar="${g.id}" title="Borrar" aria-label="Borrar gasto">✕</button>
-          </div>${editando ? `<div class="desc-edit"><input type="text" id="gastoDescEdit" list="descGastos" autocomplete="off" placeholder="Ej: Verdulería, mozzarella 5kg">
+          </div>${editandoMedioGasto === g.id ? `<div class="toggle seg medio-edit" role="radiogroup" aria-label="Cómo se pagó">${MEDIOS.map(x =>
+            `<button type="button" role="radio" aria-checked="${x.id === g.medio}" class="${x.id === g.medio ? 'activo' : ''}" data-medio-set="${x.id}" data-gasto="${g.id}">${x.emoji} ${x.nombre}</button>`).join('')}</div>` : ''}${editando ? `<div class="desc-edit"><input type="text" id="gastoDescEdit" list="descGastos" autocomplete="off" placeholder="Ej: Verdulería, mozzarella 5kg">
             <button type="button" class="btn btn-fuego" data-desc-ok="${g.id}">Guardar</button></div>` : ''}`;
         }).join('');
     }).join('') : `<div class="vacio">${filtrado ? 'No hay gastos que coincidan.' : `No hay gastos anotados en ${nombreMes(mesSel)}.`}</div>`;
@@ -6231,6 +6239,27 @@
     if(sd){ editandoDescGasto = Number(sd.dataset.descGasto); document.activeElement.blur(); renderGastos(); return; }
     const ok = e.target.closest('[data-desc-ok]');
     if(ok){ guardarDescGasto(Number(ok.dataset.descOk)); return; }
+    const mg = e.target.closest('[data-medio-gasto]');
+    if(mg){
+      const id = Number(mg.dataset.medioGasto);
+      editandoMedioGasto = editandoMedioGasto === id ? null : id;
+      renderGastos();
+      return;
+    }
+    const ms = e.target.closest('[data-medio-set]');
+    if(ms){
+      const g = gastos.movs.find(x => x.id === Number(ms.dataset.gasto));
+      editandoMedioGasto = null;
+      if(!g || g.medio === ms.dataset.medioSet){ renderGastos(); return; }
+      const f = foto();
+      g.medio = ms.dataset.medioSet;
+      persistirGastos();
+      const m = MEDIOS.find(x => x.id === g.medio);
+      const como = g.medio === 'efectivo' ? 'en efectivo y se descuenta de la caja'
+        : `con ${g.medio === 'mp' ? m.nombre : m.nombre.toLowerCase()}`;
+      hecho(`El gasto de ${fmt(g.monto)} quedó pagado ${como}.`, f);
+      return;
+    }
     const btn = e.target.closest('[data-borrar]');
     if(!btn) return;
     const f = foto();
@@ -6616,6 +6645,9 @@
   // Cada cambio de la app que llega a main suma una entrada ARRIBA de todo, con el id siguiente.
   // Tono neutral: qué cambió y dónde se ve, en 1 a 3 líneas.
   const NOVEDADES = [
+    { id: 23, fecha: '2026-12-04', titulo: 'Cambiar el medio de un gasto', cambios: [
+      'En Gastos, tocar el medio de pago de un gasto (o "¿Cómo se pagó?" si no tiene) permite elegir efectivo, Mercado Pago, transferencia o tarjeta. Si pasa a efectivo, se descuenta de la caja.'
+    ]},
     { id: 21, fecha: '2026-11-26', titulo: 'Quién cargó cada movimiento', cambios: [
       'Cada cuenta escribe una vez su nombre en Inicio, y el saludo pasa a incluirlo.',
       'Los gastos, cobros y ventas que se cargan desde ahora guardan quién los anotó, y en las listas de Gastos e Ingresos se ve "cargó Thiago" o "cargó Juan".'
