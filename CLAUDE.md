@@ -54,7 +54,7 @@ Los ingresos que no son en efectivo llevan además `cuenta`: `thiago` o `juan`, 
 
 **Quién cargó** (`por`, opcional en ingresos de `datos`, `gastos.movs` y `pizzas.ventas`): el nombre de quien lo anotó
 (ej. `Thiago`). La app lo pone sola según la cuenta con la que se entró (`costos.usuarios: [{ email, nombre }]`: cada
-uno escribe su nombre una vez en Inicio). Lo que se carga con `scripts/bardo.mjs` lleva `por: 'Claude'`. Los movimientos viejos no lo tienen.
+uno escribe su nombre una vez en Inicio). Lo que se carga con `scripts/bardo.mjs` lleva `por: 'Thiago'` (lo carga Claude a pedido de Thiago). Los movimientos viejos no lo tienen.
 
 **Dólares**: un ingreso o gasto en dólares lleva `moneda: 'USD'`, `usd` (lo que fue en dólares) y `tc` (pesos por US$);
 `monto` sigue en pesos (`usd × tc`, redondeado) para que todos los totales sigan en pesos.
@@ -185,6 +185,7 @@ de pago. Esos datos van solo en Bardo (`catering.precio`, notas del evento e ing
   así la ganancia del mes ya viene con los sueldos descontados. Lo que se lleve cada uno por encima del sueldo es retiro y se descuenta en la liquidación.
 - Las señas de eventos futuros son parte del colchón de la empresa, pero el colchón no baja de lo que cuestan esos eventos (~28% de su precio).
 - Personal de eventos: $40.000 por persona salvo que se indique otro monto.
+- A Jordi se le paga siempre en efectivo y a Xavi por transferencia: sus pagos llevan ese `medio`. La app usa, para cada persona, el medio de su último pago.
 - No son gastos: pagos de resumen de tarjeta, transferencias entre cuentas propias o a socios para liquidez, reservas de dinero.
 - Compras en cuotas: cada cuota en el mes del resumen en que aparece; las largas, como gasto fijo con `desde`/`hasta`.
 - Compras en dólares: al tipo de cambio del resumen; percepciones e IVA de las compras de la empresa van en `impuestos`.
