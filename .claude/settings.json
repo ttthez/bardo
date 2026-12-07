@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__Canva__search-designs",
+      "mcp__Canva__read-design",
+      "mcp__Canva__copy-design",
+      "mcp__Canva__edit-design",
+      "mcp__Canva__move-item-to-folder",
+      "mcp__Canva__export-design",
+      "mcp__Google_Calendar__list_events",
+      "mcp__Google_Calendar__get_event",
+      "mcp__Google_Calendar__create_event",
+      "mcp__Google_Calendar__update_event",
+      "Bash(node scripts/bardo.mjs get *)",
+      "Bash(node scripts/bardo.mjs put *)"
+    ]
+  }
+}
