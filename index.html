@@ -2793,6 +2793,17 @@
         <div class="home-der">${e.hora || 'Hoy'}${linkWaChico(e.telefono, msjEvento(e))}${r.falta ? `<small>cobrar ${fmt(r.falta)}</small>` : ''}</div>
       </div>`);
     });
+    // cobros del mes por MP o transferencia sin factura, en cuentas que facturan: queda a la vista hasta emitirla
+    const emisores = (facturacion && facturacion.emisores) || {};
+    const sinFactura = faltaFacturarDe(items.filter(i => mesDe(i.fecha) === ym)).filter(i => emisores[i.cuenta]);
+    if(sinFactura.length){
+      const cuentas = CUENTAS.filter(c => sinFactura.some(i => i.cuenta === c.id)).map(c => c.nombre).join(' y ');
+      filas.push(`<div class="home-fila" data-ir="objetivo" data-ir-a="faltaFacturar">
+        <div class="home-ico">🧾</div>
+        <div class="home-info"><b>Falta facturar</b><small>${sinFactura.length === 1 ? '1 cobro' : `${sinFactura.length} cobros`} sin factura · ${escapeHtml(cuentas)}</small></div>
+        <div class="home-der">${fmt(sinFactura.reduce((s,i) => s + i.monto, 0))}</div>
+      </div>`);
+    }
     const pagados = gastos.pagos[ym] || [];
     fijosDe(ym).filter(f => f.dia && !pagados.includes(f.id) && f.dia - dia <= 3).forEach(f => {
       filas.push(`<div class="home-fila" data-ir="gastos">
@@ -5987,7 +5998,14 @@
   document.addEventListener('click', e => {
     if(e.target.closest('#panel-inicio a[href]')) return;   // el botón de WhatsApp abre WhatsApp, no el evento
     const ir = e.target.closest('#panel-inicio [data-ir], #panel-objetivo [data-ir]');
-    if(ir){ irATab(ir.dataset.ir); return; }
+    if(ir){
+      // "Falta facturar" de Inicio lleva al mes de hoy y baja hasta esa tarjeta
+      if(ir.dataset.irA){ mesSel = mesActual(); renderTodo(); }
+      irATab(ir.dataset.ir);
+      const destino = ir.dataset.irA && document.getElementById(ir.dataset.irA);
+      if(destino) (destino.closest('.card') || destino).scrollIntoView({ block: 'start' });
+      return;
+    }
     const ev = e.target.closest('#panel-inicio [data-evento]');
     if(ev){
       eventoAbierto = Number(ev.dataset.evento);
@@ -6654,6 +6672,9 @@
   // Cada cambio de la app que llega a main suma una entrada ARRIBA de todo, con el id siguiente.
   // Tono neutral: qué cambió y dónde se ve, en 1 a 3 líneas.
   const NOVEDADES = [
+    { id: 24, fecha: '2026-12-07', titulo: 'Aviso de facturas pendientes', cambios: [
+      'En Inicio, "Para hoy" muestra cuántos cobros del mes por Mercado Pago o transferencia siguen sin factura en las cuentas que facturan, con el total. Al tocarlo lleva a Objetivo › Falta facturar.'
+    ]},
     { id: 23, fecha: '2026-12-04', titulo: 'Cambiar el medio de un gasto', cambios: [
       'En Gastos, tocar el medio de pago de un gasto (o "¿Cómo se pagó?" si no tiene) permite elegir efectivo, Mercado Pago, transferencia o tarjeta. Si pasa a efectivo, se descuenta de la caja.'
     ]},

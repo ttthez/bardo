@@ -120,10 +120,13 @@ Las pizzas llevan "Masa napoletana" (preparación de 1 kg) con el peso del bollo
 Ventas" copia su costo a `costos.sabores`.
 
 **`facturacion`**: datos de cada emisor de Factura C (ver `docs/facturacion-arca.md`):
-`{ entorno: 'homo'|'prod', emisores: { thiago: { nombre, nombreCorto, fantasia, cuit, domicilio, iibb, inicio: 'YYYY-MM-DD', ptoVtaHomo, ptoVta? } } }`.
-`entorno` está en `'homo'` (homologación, sin validez fiscal); pasarlo a `'prod'` solo con confirmación explícita de Thiago.
+`{ entorno: 'homo'|'prod', emisores: { thiago: {...}, juan: { nombre, nombreCorto, fantasia, cuit, domicilio, iibb, inicio: 'YYYY-MM-DD', ptoVtaHomo, ptoVta? } } }`.
+`entorno` está en `'prod'` (facturas reales); `'homo'` es homologación, sin validez fiscal. No cambiarlo sin confirmación explícita de Thiago.
 `ptoVta` es el punto de venta de web services de producción (el 00001 es el de Comprobantes en línea y no sirve).
-Juan todavía no tiene monotributo: no tiene emisor hasta que avise (en "Falta facturar" su cuenta figura sin monotributo).
+Juan factura con su monotributo desde el 1/12/2026 (emisor `juan`). `noFacturar: true` en un ingreso lo saca de "Falta facturar":
+se usó en los cobros de Juan anteriores a esa fecha; no ponerlo en cobros nuevos salvo que se pida.
+Los cobros que se cargan con `scripts/bardo.mjs` no abren el cartel de la factura: después de cargar uno por MP o transferencia,
+avisar que queda en Inicio › "Falta facturar" para emitirla.
 Un evento o un ingreso puede llevar `facturaA: { nombre, cuit (solo números, CUIT 11 o DNI 7-8), condIva: 'cf'|'monotributo'|'ri'|'exento', domicilio? }`
 (el del ingreso manda sobre el del evento; sin campo = consumidor final). `facturaManual: '00001-00000015'` en un ingreso
 marca que ya se facturó a mano en ARCA: no se vuelve a facturar. Objetivo › "Falta facturar" lista por cuenta los cobros del mes
