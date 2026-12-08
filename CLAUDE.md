@@ -38,6 +38,8 @@ de su ganancia; con "Anotar en gastos" se crea un `gastos.movs` con `costoExtraI
 (ya era cliente), `evento` (probó en otro evento) u `otro`, o el `id` de un canal propio de `costos.origenes`; sin el campo = sin dato. Catering muestra una torta por canal
 (clientes, personas o facturación) y compara lo facturado por Meta con los gastos de `publicidad`.
 `telefono` (opcional): teléfono del cliente tal como se escribió; la app arma con él "Enviar mensaje" (WhatsApp) y "Llamar".
+`vajilla` (opcional): `true` si el cliente pide vajilla (platos de melamina), `false` si no la necesita (~80% de los eventos);
+sin el campo = falta preguntarle. Solo con `true` la checklist lleva el ítem de vajilla (cantidad = personas); al marcarlo la app lo suma o lo quita.
 Campos viejos que la app ya no muestra (`ingredientes`, `cerrado`, `cerradoEl`): dejarlos como están.
 
 **`gastos`**: `{ fijos: [...], movs: [...], pagos: { 'YYYY-MM': [idFijo, ...] } }`
@@ -171,6 +173,8 @@ abajo de todo. Los cambios internos o solo de documentación no llevan entrada.
 - El mensaje para el cliente lleva siempre, al final, un párrafo con la carta dulce (Canva `DAHcbSWdgsg`, "DULCES_LA_SINERGIA"):
   shots y tartas vascas para sumar al evento, servidos por nuestro equipo y sumados al presupuesto. Junto con el link del
   presupuesto se le pasa a Thiago el de la carta (`https://www.canva.com/design/DAHcbSWdgsg/view`) para que mande los dos PDF.
+- El PDF ofrece la vajilla como opcional ("Vajilla de melamina (opcional: indicar si se necesita)"). Cuando el cliente confirma,
+  preguntarle si la necesita y anotarlo en `vajilla` del evento.
 - Logística por zona: CABA, Olivos, Vicente López, Martínez y San Isidro $60.000; Pilar, Tigre, Benavídez, Hurlingham e Ituzaingó
   $80.000; Canning $100.000; Zárate $120.000. Una zona que no está en la lista se consulta.
 

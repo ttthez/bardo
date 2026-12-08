@@ -1042,6 +1042,8 @@
             <input type="number" id="evPizzas" min="1" inputmode="numeric" placeholder="Ej: 45"></label>
           <div class="campo full"><span>Cómo nos conoció <small>· opcional</small></span>
             <select id="evOrigen" class="sel-chips"></select></div>
+          <div class="campo full"><span>¿Necesitan vajilla? <small>· opcional (sin marcar = a preguntar)</small></span>
+            <select id="evVajilla" class="sel-chips"><option value="">A preguntar</option><option value="si">Sí, la necesitan</option><option value="no">No la necesitan</option></select></div>
         </div>
         <div class="card-nota" id="evPrecioPrevio" style="margin:0 0 12px"></div>
         <div id="evCopiarWrap"></div>
@@ -1681,7 +1683,7 @@
   const CACHE_KEY_BORRADOR = 'lasinergia_borrador';
   const CAMPOS_BORRADOR = ['gastoMonto', 'gastoDesc', 'gastoFecha', 'monto', 'desc', 'fecha',
     'pedidoCliente', 'pedidoTelefono', 'pedidoFecha', 'pedidoHora', 'pedidoEntrega', 'pedidoDireccion', 'pedidoNotas', 'ventaCliente', 'ventaCobrado',
-    'evNombre', 'evFecha', 'evHora', 'evLugar', 'evTelefono', 'evPersonas', 'evPizzas', 'evMenu', 'evOrigen'];
+    'evNombre', 'evFecha', 'evHora', 'evLugar', 'evTelefono', 'evPersonas', 'evPizzas', 'evMenu', 'evOrigen', 'evVajilla'];
   function guardarBorrador(){
     const b = { dia: hoyISO(), catGasto, ventaDraft };
     CAMPOS_BORRADOR.forEach(id => {
@@ -4602,6 +4604,7 @@
     const f = [];
     if(!e.hora) f.push({ campo: 'hora', texto: 'sin horario' });
     if(!String(e.telefono || '').trim()) f.push({ campo: 'telefono', texto: 'sin teléfono' });
+    if(e.vajilla == null) f.push({ campo: 'vajilla', texto: '¿vajilla?' });
     return f;
   }
   function chipsFaltantes(e){
@@ -4624,8 +4627,29 @@
   function saboresPlantilla(){
     return plantilla.sabores.concat(plantilla.pizzaDelMes ? [plantilla.pizzaDelMes] : []);
   }
-  function checklistPlantilla(){
-    return plantilla.checklist.map(t => ({ nombre: t.nombre, cantidad: t.cantidad || '', hecho: false, grupo: t.grupo || 'Otros' }));
+  // la vajilla va solo a los eventos que la piden (ev.vajilla === true); sin el campo = falta preguntarle al cliente
+  const esVajilla = t => /vajilla/i.test((t && (t.nombre != null ? t.nombre : t.texto)) || '');
+  function checklistPlantilla(ev){
+    return plantilla.checklist.filter(t => !esVajilla(t) || (ev && ev.vajilla === true))
+      .map(t => ({ nombre: t.nombre, cantidad: t.cantidad || '', hecho: false, grupo: t.grupo || 'Otros' }));
+  }
+  // marca si el evento lleva vajilla: con "sí" se suma a la checklist (cantidad = personas), con "no" se quita
+  function ponerVajilla(ev, si){
+    ev.vajilla = si;
+    ev.checklist = itemsDe(ev);
+    if(!si){ ev.checklist = ev.checklist.filter(t => !esVajilla(t)); return; }
+    if(ev.checklist.some(esVajilla)) return;
+    const base = plantilla.checklist.filter(esVajilla);
+    (base.length ? base : [{ nombre: 'Vajilla', grupo: 'Equipamiento' }]).forEach(t => ev.checklist.push({
+      nombre: t.nombre, cantidad: t.cantidad || (ev.personas ? String(ev.personas) : ''), hecho: false, grupo: t.grupo || 'Equipamiento' }));
+  }
+  function opcionesVajilla(v){
+    return `<option value="">A preguntar</option>` + [['si', true, 'Sí, la necesitan'], ['no', false, 'No la necesitan']]
+      .map(([id, val, t]) => `<option value="${id}"${v === val ? ' selected' : ''}>${t}</option>`).join('');
+  }
+  function guardarVajilla(ev, valor){
+    if(valor === 'si' || valor === 'no') ponerVajilla(ev, valor === 'si');
+    else delete ev.vajilla;
   }
   // agrega al evento lo de la plantilla que todavía no tiene (no duplica por nombre)
   function aplicarPlantilla(ev){
@@ -4634,7 +4658,7 @@
     saboresPlantilla().forEach(n => { if(!tieneSabor.has(n.toLowerCase())) ev.sabores.push({ nombre: n, cantidad: 0 }); });
     ev.checklist = itemsDe(ev);
     const tieneItem = new Set(ev.checklist.map(t => t.nombre.toLowerCase() + '|' + t.grupo));
-    checklistPlantilla().forEach(t => { if(!tieneItem.has(t.nombre.toLowerCase() + '|' + t.grupo)) ev.checklist.push(t); });
+    checklistPlantilla(ev).forEach(t => { if(!tieneItem.has(t.nombre.toLowerCase() + '|' + t.grupo)) ev.checklist.push(t); });
   }
   // checklist ordenada por grupo, conservando el índice real de cada ítem
   function checklistPorGrupo(items){
@@ -4829,7 +4853,7 @@
         ${checklistPorGrupo(plantilla.checklist.map(t => ({ ...t, grupo: GRUPOS_CHECK.includes(t.grupo) ? t.grupo : 'Otros' }))).map(({ g, filas }) =>
           tituloGrupo(g) + filas.map(({ t, i }) => `
           <div class="item-check">
-            <span class="pl-item">${escapeHtml(t.nombre)}${t.cantidad ? ` <span class="item-fecha">× ${escapeHtml(t.cantidad)}</span>` : ''}</span>
+            <span class="pl-item">${escapeHtml(t.nombre)}${t.cantidad ? ` <span class="item-fecha">× ${escapeHtml(t.cantidad)}</span>` : ''}${esVajilla(t) ? ' <span class="item-fecha">· solo si la piden</span>' : ''}</span>
             <button type="button" class="item-del" data-pl-chk-del="${i}" title="Quitar">✕</button>
           </div>`).join('')).join('')}
         <form id="formPlCheck" class="item-nuevo" style="flex-wrap:wrap">
@@ -5230,6 +5254,8 @@
             <input type="text" data-campo="notas" value="${escapeHtml(ev.notas || '')}" placeholder="Ej: llegar 18 h, entrada por cochera"></label>
           <div class="campo full"><span>Cómo nos conoció</span>
             <select data-campo="origen" class="sel-chips">${opcionesOrigen(ev.origen)}</select></div>
+          <div class="campo full"><span>¿Necesitan vajilla?</span>
+            <select data-campo="vajilla" class="sel-chips">${opcionesVajilla(ev.vajilla)}</select></div>
         </div>
         <div class="botones" style="margin-top:4px">
           <button type="button" class="btn btn-fuego" id="btnListoEvento">Listo</button>
@@ -5244,6 +5270,10 @@
           ${ev.telefono ? '' : `<div class="ev-dato"><span>Teléfono</span><b>${faltaDato('telefono', 'agregar teléfono')}</b></div>`}
           ${ev.notas ? `<div class="ev-dato"><span>Notas</span><b class="ev-notas">${escapeHtml(ev.notas)}</b></div>` : ''}
           <div class="ev-dato"><span>Cómo nos conoció</span><b>${origenTexto(ev.origen) || faltaDato('origen', 'sin dato')}</b></div>
+          <div class="ev-dato"><span>Vajilla</span>
+            ${ev.vajilla == null ? '<b class="ev-notas">Falta preguntarle al cliente si la necesita.</b>' : ''}
+            <div class="toggle seg" role="radiogroup" aria-label="¿Necesitan vajilla?" style="margin-top:4px">${[[true, 'Sí, la llevamos'], [false, 'No la necesitan']].map(([v, t]) =>
+              `<button type="button" role="radio" aria-checked="${ev.vajilla === v}" data-vajilla="${v ? 'si' : 'no'}" class="${ev.vajilla === v ? 'activo' : ''}">${t}</button>`).join('')}</div></div>
         </div>
         ${ev.lugar ? `<a class="pedido-mapa" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.lugar)}" target="_blank" rel="noopener">📍 Cómo llegar</a>` : ''}
         ${botonesContacto(ev.telefono, msjEvento(ev))}
@@ -5521,6 +5551,7 @@
     cont.querySelectorAll('[data-campo]').forEach(inp => {
       inp.addEventListener('change', () => {
         const campo = inp.getAttribute('data-campo');
+        if(campo === 'vajilla'){ guardarVajilla(ev, inp.value); persistirCatering(); return; }
         ev[campo] = inp.type === 'number' ? (parseFloat(inp.value) || 0) : inp.value;
         if(campo === 'origen' && !ev.origen) delete ev.origen;
         if(campo === 'telefono'){ ev.telefono = inp.value.trim(); if(!ev.telefono) delete ev.telefono; }
@@ -5738,6 +5769,14 @@
         persistirCatering();
       });
     });
+    cont.querySelectorAll('[data-vajilla]').forEach(btn => btn.addEventListener('click', () => {
+      const si = btn.dataset.vajilla === 'si';
+      if(ev.vajilla === si) return;
+      const f = foto();
+      ponerVajilla(ev, si);
+      persistirCatering();
+      hecho(si ? 'Este evento lleva vajilla: quedó en la checklist, en Equipamiento.' : 'Este evento no lleva vajilla: no está en la checklist.', f);
+    }));
     cont.querySelectorAll('[data-chk-del]').forEach(btn => {
       btn.addEventListener('click', () => {
         const f = foto();
@@ -6552,6 +6591,13 @@
         ? itemsDe(base).map(t => ({ nombre: t.nombre, cantidad: t.cantidad, hecho: false, grupo: t.grupo }))
         : checklistPlantilla()
     };
+    // la vajilla entra a la checklist solo si la piden (si el evento copiado la llevaba y este no, se saca)
+    const vajillaEv = document.getElementById('evVajilla').value;
+    if(vajillaEv === 'si') ponerVajilla(nuevo, true);
+    else{
+      nuevo.checklist = nuevo.checklist.filter(t => !esVajilla(t));
+      if(vajillaEv === 'no') nuevo.vajilla = false;
+    }
 
     catering.push(nuevo);
 
@@ -6564,6 +6610,8 @@
     document.getElementById('evPizzas').value = '';
     document.getElementById('evMenu').value = '';
     document.getElementById('evOrigen').value = '';
+    document.getElementById('evVajilla').value = '';
+    refrescarChips();
     mostrarPrecioPrevio();
 
     eventoAbierto = nuevo.id;
@@ -6672,6 +6720,10 @@
   // Cada cambio de la app que llega a main suma una entrada ARRIBA de todo, con el id siguiente.
   // Tono neutral: qué cambió y dónde se ve, en 1 a 3 líneas.
   const NOVEDADES = [
+    { id: 25, fecha: '2026-12-08', titulo: 'Vajilla solo a pedido', cambios: [
+      'Cada evento indica si el cliente necesita vajilla. Solo los que la piden la llevan en la checklist, con una unidad por persona.',
+      'Si falta el dato en un evento de los próximos 7 días, Inicio muestra "¿vajilla?" para preguntarle al cliente.'
+    ]},
     { id: 24, fecha: '2026-12-07', titulo: 'Aviso de facturas pendientes', cambios: [
       'En Inicio, "Para hoy" muestra cuántos cobros del mes por Mercado Pago o transferencia siguen sin factura en las cuentas que facturan, con el total. Al tocarlo lleva a Objetivo › Falta facturar.'
     ]},
