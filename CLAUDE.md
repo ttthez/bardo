@@ -136,6 +136,8 @@ que no son en efectivo y no tienen factura (`facturas` o `facturaManual`). Al an
 que va a una cuenta con emisor, la app ofrece hacer la factura en el momento; la emisión va de a una factura por llamada, con barra de progreso. Las facturas emitidas van en `facturas` (prod) o
 `facturas_homo` (pruebas), por id de ingreso.
 
+**`calendario`** (no lo usa la app): `{ invitados: [{ nombre, email }] }`, a quiénes se invita en cada evento de Google Calendar.
+
 **`titulares`** (no lo usa la app): `{ reglas: [texto], lista: [{ titular, es, tipo, cat?, nota? }] }`.
 Cómo clasificar los movimientos de los extractos (Mercado Pago, tarjetas): `tipo` es `empresa`, `personal`,
 `no es gasto` o `dudoso`, y `cat` la categoría de gasto. Leelo antes de procesar un extracto y sumá ahí
@@ -183,6 +185,9 @@ abajo de todo. Los cambios internos o solo de documentación no llevan entrada.
 Los eventos de catering también se anotan en Google Calendar ("La Sinergia | Eventos"), con cliente, PAX, menú,
 dirección, llegada, servicio, equipo y notas. **El calendario no lleva cobros**: ni total, ni seña, ni saldo, ni forma
 de pago. Esos datos van solo en Bardo (`catering.precio`, notas del evento e ingresos en `datos`).
+
+- Cada evento se crea invitando a Juan y a Naina: sus mails están en el nodo `calendario.invitados` de Bardo
+  (`node scripts/bardo.mjs get calendario`; no van en el repo, que es público). Siempre con `notificationLevel: NONE`.
 
 ## Cargar gastos desde extractos
 
