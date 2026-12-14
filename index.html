@@ -824,6 +824,26 @@
   @media (prefers-reduced-motion: reduce){
     *{animation:none !important;transition:none !important}
   }
+  /* "= $40.000" debajo del monto en las filas de agregar: va flotando, así los campos y el botón no se mueven */
+  .item-nuevo .campo{position:relative}
+  .item-nuevo .plata-previa{position:absolute;left:2px;top:100%;margin-top:3px;white-space:nowrap}
+  .item-nuevo:has(.plata-previa){padding-bottom:18px}
+
+  /* ---------- en la compu: menú a la izquierda y contenido más ancho ---------- */
+  @media (min-width:1000px){
+    :root{--max:880px}
+    body{padding:32px 32px 48px calc(112px + 32px)}
+    .tabbar{
+      top:0;right:auto;width:112px;flex-direction:column;justify-content:center;gap:6px;
+      padding:20px 8px;border-top:none;border-right:1px solid var(--linea);background:rgba(13,10,8,.96);
+    }
+    .tabbar button{flex:0 0 auto;padding:10px 0;font-size:.72rem;border-radius:14px}
+    .tabbar button:hover{color:var(--crema)}
+    .tabbar button:hover .ico{background:rgba(244,236,225,.07)}
+    .tabbar button.activo:hover .ico{background:rgba(226,58,22,.2)}
+    .toast{bottom:28px;left:calc(50% + 56px)}
+    .item:has([data-ev]), [data-ev], .home-fila{cursor:pointer}
+  }
 </style>
 </head>
 <body>
@@ -2191,7 +2211,80 @@
     document.getElementById('cabeceraMes').hidden = !TABS_CON_MES.includes(tab);
     guardarCache(CACHE_KEY_TAB, tab);
     window.scrollTo(0, 0);
+    programarNav();
   }
+
+  // ---------- volver atrás: gesto del iPhone, botón Atrás del navegador o del mouse, tecla Esc ----------
+  // Cada pantalla (pestaña, evento abierto, receta abierta) queda en el historial del navegador,
+  // así deslizar desde el borde izquierdo o tocar Atrás vuelve a la pantalla anterior de la app.
+  let navPendiente = false, navAplicando = false;
+  const navPila = [];   // copia de las pantallas que esta sesión fue anotando en el historial
+  function estadoNav(){
+    return { t: tabActual, e: eventoAbierto ?? null, r: recetaEdit ? JSON.stringify([recetaEdit.lista, recetaEdit.id ?? null]) : null };
+  }
+  const mismaPantalla = (a, b) => !!a && !!b && a.t === b.t && (a.e ?? null) === (b.e ?? null) && (a.r ?? null) === (b.r ?? null);
+  function programarNav(){
+    if(navPendiente || navAplicando) return;
+    navPendiente = true;
+    // se espera a que termine la acción: abrir un evento desde Inicio cambia pestaña y evento, y es un solo paso
+    setTimeout(() => {
+      navPendiente = false;
+      if(navAplicando) return;
+      const s = estadoNav(), h = history.state;
+      if(h && h.bardo && mismaPantalla(h, s)) return;
+      const i = h && h.bardo ? (h.i || 0) : -1;
+      // si es la pantalla anterior (por ejemplo, "‹ Volver a eventos"), se retrocede en vez de sumar otra
+      if(i > 0 && mismaPantalla(navPila[i - 1], s)){ history.back(); return; }
+      const nuevo = { bardo: 1, i: i + 1, ...s };
+      navPila.length = i + 1;
+      navPila.push(nuevo);
+      if(i < 0) history.replaceState(nuevo, ''); else history.pushState(nuevo, '');
+    }, 0);
+  }
+  window.addEventListener('popstate', e => {
+    const s = e.state;
+    if(!s || !s.bardo) return;
+    navPila[s.i] = s;
+    navAplicando = true;
+    try{
+      if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      if((s.e ?? null) !== (eventoAbierto ?? null)){ eventoAbierto = s.e ?? null; editandoEventoId = null; }
+      if((s.r ?? null) !== estadoNav().r){
+        if(!s.r) recetaEdit = null;
+        else{ const [lista, id] = JSON.parse(s.r); abrirReceta(lista, id); }
+      }
+      if(s.t !== tabActual) irATab(s.t);
+      renderCatering();
+      renderRecetas(true);
+    }finally{ navAplicando = false; }
+  });
+  const puedeVolver = () => !!(history.state && history.state.bardo && history.state.i > 0);
+  // en la compu: Esc vuelve a la pantalla anterior (si no estás escribiendo ni hay una ventana abierta)
+  document.addEventListener('keydown', e => {
+    if(e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return;
+    if(e.target.closest && e.target.closest('input, textarea, select')) return;
+    if(puedeVolver()) history.back();
+  });
+  // iPhone con la app agregada a la pantalla de inicio (sin la barra de Safari): el gesto de volver lo hacemos nosotros
+  if(navigator.standalone){
+    let x0 = null, y0 = 0, t0 = 0;
+    window.addEventListener('touchstart', e => {
+      const t = e.touches[0];
+      x0 = e.touches.length === 1 && t.clientX < 28 ? t.clientX : null;
+      y0 = t.clientY; t0 = Date.now();
+    }, { passive: true });
+    window.addEventListener('touchend', e => {
+      if(x0 === null) return;
+      const t = e.changedTouches[0], dx = t.clientX - x0, dy = Math.abs(t.clientY - y0);
+      x0 = null;
+      if(dx > 70 && dy < 60 && Date.now() - t0 < 700 && puedeVolver()) history.back();
+    }, { passive: true });
+  }
+  // en la compu, la ruedita del mouse sobre un número con el cursor adentro lo cambiaba sin querer
+  document.addEventListener('wheel', e => {
+    const a = document.activeElement;
+    if(a && a.type === 'number' && a === e.target) a.blur();
+  }, { passive: true });
 
   function renderBadgePedidos(){
     const hoy = hoyISO();
@@ -3517,6 +3610,7 @@
 
   // ----- listas -----
   function renderRecetas(forzar){
+    programarNav();
     const cont = document.getElementById('recetasCont');
     if(!cont || (!forzar && escribiendoEn(cont))) return;
     document.querySelectorAll('#recetasTabs button').forEach(b => b.classList.toggle('activo', b.dataset.rtab === recetasTab));
@@ -4674,6 +4768,7 @@
   }
 
   function renderCatering(){
+    programarNav();
     const ev = eventoAbierto !== null ? eventoPorId(eventoAbierto) : null;
     document.getElementById('cateringLista').hidden = !!ev;
     document.getElementById('cateringDetalle').hidden = !ev;
@@ -5420,8 +5515,7 @@
         </div>
         <form id="formPersonal" class="item-nuevo" novalidate style="align-items:flex-end">
           <label class="campo" style="flex:2 1 140px"><span>Nombre o rol</span>
-            <input type="text" id="persNombre" list="personalConocido" autocomplete="off" placeholder="Ej: Jordi">
-            <span class="ayuda" aria-hidden="true">&nbsp;</span></label>
+            <input type="text" id="persNombre" list="personalConocido" autocomplete="off" placeholder="Ej: Jordi"></label>
           <label class="campo" style="flex:1 1 90px"><span>Paga</span>
             <input type="text" id="persMonto" class="inp-plata" inputmode="decimal" autocomplete="off" value="${pagoPersonalDe('')}">
             <span class="ayuda plata-previa">= ${fmt(pagoPersonalDe(''))}</span></label>
@@ -6744,6 +6838,10 @@
   // Cada cambio de la app que llega a main suma una entrada ARRIBA de todo, con el id siguiente.
   // Tono neutral: qué cambió y dónde se ve, en 1 a 3 líneas.
   const NOVEDADES = [
+    { id: 27, fecha: '2026-12-14', titulo: 'Volver atrás y versión para compu', cambios: [
+      'En el iPhone, deslizar desde el borde izquierdo vuelve a la pantalla anterior de la app (por ejemplo, de un evento a la lista). También funcionan el botón Atrás del navegador y, en la compu, la tecla Esc.',
+      'En la compu, el menú pasa al costado izquierdo y el contenido se ve más ancho. La ruedita del mouse ya no cambia sin querer los números.'
+    ]},
     { id: 26, fecha: '2026-12-12', titulo: 'Paga del personal', cambios: [
       'En el personal de un evento, la paga de cada persona ya cargada se puede cambiar desde la lista. Si ya estaba anotada en Gastos, el gasto se actualiza también.',
       'Al agregar a alguien conocido, la paga escrita a mano ya no se reemplaza por la de la última vez, y el botón "Agregar" queda fijo en su lugar.'
