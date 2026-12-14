@@ -477,6 +477,7 @@
   .item-check:last-child{border-bottom:none}
   .item-check input[type="text"]{flex:1;min-width:0;padding:9px 11px;font-size:.92rem}
   .item-check input.item-cant{flex:0 0 76px;text-align:center}
+  .item input.pers-monto{flex:0 0 112px;min-width:0;width:112px;padding:9px 11px;font-size:.92rem;font-weight:700;text-align:right}
   .item-check.hecho input[type="text"]{color:var(--gris);text-decoration:line-through;opacity:.7}
   .item-nuevo{display:flex;gap:8px;margin-top:14px}
   .item-nuevo input{min-width:0}
@@ -5411,16 +5412,19 @@
                 <div class="item-desc">${escapeHtml(pp.nombre || 'Sin nombre')}</div>
                 <div class="item-fecha">${g ? '<span class="tag-ok">✓ anotado en gastos</span>' : 'sin anotar en gastos'}</div>
               </div>
-              <div class="item-monto gasto">${fmt(Number(pp.monto) || 0)}</div>
+              <input type="text" class="pers-monto" inputmode="decimal" autocomplete="off" data-pers-monto="${pp.id}"
+                value="${Number(pp.monto) || ''}" placeholder="Ej: 40000" aria-label="Paga de ${escapeHtml(pp.nombre || 'la persona')}">
               <button type="button" class="item-del" data-pers-del="${pp.id}" title="Quitar">✕</button>
             </div>`;
           }).join('')}
         </div>
         <form id="formPersonal" class="item-nuevo" novalidate style="align-items:flex-end">
           <label class="campo" style="flex:2 1 140px"><span>Nombre o rol</span>
-            <input type="text" id="persNombre" list="personalConocido" autocomplete="off" placeholder="Ej: Jordi"></label>
+            <input type="text" id="persNombre" list="personalConocido" autocomplete="off" placeholder="Ej: Jordi">
+            <span class="ayuda" aria-hidden="true">&nbsp;</span></label>
           <label class="campo" style="flex:1 1 90px"><span>Paga</span>
-            <input type="text" id="persMonto" class="inp-plata" inputmode="decimal" autocomplete="off" value="${pagoPersonalDe('')}"></label>
+            <input type="text" id="persMonto" class="inp-plata" inputmode="decimal" autocomplete="off" value="${pagoPersonalDe('')}">
+            <span class="ayuda plata-previa">= ${fmt(pagoPersonalDe(''))}</span></label>
           <button type="submit" class="btn btn-fuego" aria-label="Agregar persona">+ Agregar</button>
         </form>
         <datalist id="personalConocido">${distintosRecientes(catering.flatMap(e => personalDe(e)), x => x.nombre, 80)
@@ -5785,11 +5789,31 @@
         hecho(`Quitaste "${quitado ? quitado.nombre : 'el ítem'}" de la checklist.`, f);
       });
     });
-    // al elegir alguien que ya trabajó, se completa lo que se le pagó la última vez
+    // al elegir alguien que ya trabajó, se completa lo que se le pagó la última vez,
+    // salvo que la paga ya la hayas escrito a mano (no se pisa lo que pusiste)
+    let pagaEscrita = false;
+    document.getElementById('persMonto').addEventListener('input', () => { pagaEscrita = true; });
     document.getElementById('persNombre').addEventListener('change', e => {
+      if(pagaEscrita) return;
       document.getElementById('persMonto').value = pagoPersonalDe(e.target.value);
       mostrarPlataPrevia(document.getElementById('persMonto'));
     });
+    // cambiar la paga de alguien ya cargado (si ya estaba en gastos, el gasto se actualiza también)
+    cont.querySelectorAll('[data-pers-monto]').forEach(inp => inp.addEventListener('change', () => {
+      const pp = personalDe(ev).find(x => x.id === Number(inp.dataset.persMonto));
+      if(!pp) return;
+      const monto = inp.value.trim() ? parsearMonto(inp.value) : 0;
+      if(isNaN(monto) || monto < 0) return errorEn(inp, 'No se entiende el número: usá solo cifras, ej: 40000');
+      if(monto === (Number(pp.monto) || 0)) return;
+      const f = foto();
+      pp.monto = monto;
+      ev.personal = personalDe(ev);
+      const g = gastoDePersonal(pp);
+      if(g){ g.monto = monto; persistirGastos(); }
+      inp.blur();
+      persistirCatering();
+      hecho(`La paga de ${pp.nombre || 'la persona'} quedó en ${fmt(monto)}${g ? ' (también en gastos)' : ''}.`, f);
+    }));
     mostrarMonedas();
     mostrarCuentas();
     refrescarChips();
@@ -6720,6 +6744,10 @@
   // Cada cambio de la app que llega a main suma una entrada ARRIBA de todo, con el id siguiente.
   // Tono neutral: qué cambió y dónde se ve, en 1 a 3 líneas.
   const NOVEDADES = [
+    { id: 26, fecha: '2026-12-12', titulo: 'Paga del personal', cambios: [
+      'En el personal de un evento, la paga de cada persona ya cargada se puede cambiar desde la lista. Si ya estaba anotada en Gastos, el gasto se actualiza también.',
+      'Al agregar a alguien conocido, la paga escrita a mano ya no se reemplaza por la de la última vez, y el botón "Agregar" queda fijo en su lugar.'
+    ]},
     { id: 25, fecha: '2026-12-08', titulo: 'Vajilla solo a pedido', cambios: [
       'Cada evento indica si el cliente necesita vajilla. Solo los que la piden la llevan en la checklist, con una unidad por persona.',
       'Si falta el dato en un evento de los próximos 7 días, Inicio muestra "¿vajilla?" para preguntarle al cliente.'
